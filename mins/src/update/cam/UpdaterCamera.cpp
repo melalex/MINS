@@ -229,6 +229,7 @@ cv::Mat UpdaterCamera::get_track_img(int cam_id) {
 }
 
 void UpdaterCamera::msckf_update(V_Feature &vec_features, DB_ptr db_unused) {
+  UpdaterStatistics::StageScope stage("MSCKF");
   // Calculate the max possible measurement size
   int max_meas_size = 0;
   for (auto &feat : vec_features) {
@@ -321,6 +322,7 @@ void UpdaterCamera::msckf_update(V_Feature &vec_features, DB_ptr db_unused) {
 }
 
 void UpdaterCamera::slam_update(V_Feature &vec_features, DB_ptr db_unused) {
+  UpdaterStatistics::StageScope stage("SLAM");
   for (auto feat = vec_features.begin(); feat != vec_features.end();) {
     // Ensure we have the landmark and it is the same
     assert(state->cam_SLAM_features.find((*feat)->featid) != state->cam_SLAM_features.end());

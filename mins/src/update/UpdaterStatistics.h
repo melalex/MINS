@@ -11,7 +11,9 @@
 #define MINS_UPDATERSTATISTICS
 
 #include <Eigen/Eigen>
+#include <functional>
 #include <memory>
+#include <string>
 
 using namespace std;
 using namespace Eigen;
@@ -37,6 +39,26 @@ public:
 
   /// Print current statistics of the sensor
   void print();
+
+  /// Called with every chi2 test's result (sensor type "CAM" / "WHEEL" / ..., sensor id or -1, the
+  /// normalised innovation squared, its dof, whether the test accepted it): a consistency log for an
+  /// embedding application. One hook per process; empty (the default) = none.
+  /// `stage`: the update the test belongs to where one sensor has several (the camera's "MSCKF" /
+  /// "SLAM"; see StageScope), else empty.
+  using NisHook = std::function<void(const std::string &type, const std::string &stage, int id, double nis, int dof, bool accepted)>;
+  static void set_nis_hook(NisHook hook);
+
+  /// Names the update stage of the chi2 tests run while it lives (this thread), for the NIS hook.
+  class StageScope {
+  public:
+    explicit StageScope(const char *stage);
+    ~StageScope();
+    StageScope(const StageScope &) = delete;
+    StageScope &operator=(const StageScope &) = delete;
+
+  private:
+    const char *previous;
+  };
 
 private:
   /// Compute Chi2 value of given residual

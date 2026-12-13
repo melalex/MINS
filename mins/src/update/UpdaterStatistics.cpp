@@ -16,6 +16,20 @@
 
 using namespace mins;
 
+namespace {
+UpdaterStatistics::NisHook &nis_hook() {
+  static UpdaterStatistics::NisHook hook;
+  return hook;
+}
+thread_local const char *current_stage = "";
+} // namespace
+
+void UpdaterStatistics::set_nis_hook(NisHook hook) { nis_hook() = std::move(hook); }
+
+UpdaterStatistics::StageScope::StageScope(const char *stage) : previous(current_stage) { current_stage = stage; }
+
+UpdaterStatistics::StageScope::~StageScope() { current_stage = previous; }
+
 UpdaterStatistics::UpdaterStatistics(double chi2_mult, string type, int id) : type(type), id(id), chi2_mult(chi2_mult) {
   for (int i = 1; i < max_chi_size; i++)
     chi_squared_table[i] = chi_square_quantile(0.95, i);
@@ -38,6 +52,10 @@ bool UpdaterStatistics::Chi2Check(const MatrixXd &P, const MatrixXd &H, const Ve
   double chi, thr;
   if (!get_chi2(chi, thr, P, H, res, R))
     return false;
+
+  // Report it to the embedding application
+  if (nis_hook())
+    nis_hook()(type, current_stage, id, chi, (int)res.rows(), chi < thr);
 
   // Record statistics
   res_stat->add_stat(res);
